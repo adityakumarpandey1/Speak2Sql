@@ -22,9 +22,15 @@ A full-stack project where users upload CSV/Excel files, ask natural language qu
 pip install -r requirements.txt
 uvicorn app:app --reload
 
+shell
+Copy code
+
 ### Frontend:
 npm install
 npm run dev
+
+mathematica
+Copy code
 
 ## Features
 ✔ Natural Language → SQL  

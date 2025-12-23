@@ -1,6 +1,4 @@
 import os
-import time
-import random
 from groq import Groq
 from dotenv import load_dotenv
 
@@ -9,28 +7,6 @@ load_dotenv()
 client = Groq(api_key=os.getenv("GROQ_API_KEY"))
 
 import re
-
-def call_groq_safely(payload, retries=5):
-    for attempt in range(retries):
-        try:
-            return client.chat.completions.create(**payload)
-        except Exception as e:
-            err_text = str(e)
-            print("Groq error:", err_text)
-
-            # If it's Cloudflare 500 HTML → wait and retry
-            if "Error code 500" in err_text or "Internal server error" in err_text:
-                wait = 1 + attempt * 1.5
-                print(f"Retrying in {wait} seconds...")
-                time.sleep(wait)
-                continue  
-
-            # If other errors → break immediately
-            raise e
-
-    # Final fallback if all retries fail
-    raise Exception("Groq API failed after multiple retries.")
-
 
 def quote_columns(sql, schema):
     cols = [col.split(" (")[0] for col in schema.split("\n")]
@@ -67,39 +43,22 @@ You are an SQL generator. Follow these STRICT rules:
 12. When matching values (e.g., "Movie", "TV Show"), 
     ALWAYS lower-case both sides:
     WHERE LOWER(type) = LOWER('Movie')
-13. ALWAYS use the real column name from schema EXACTLY as it appears.
-14. NEVER remove or rename columns.
-15. RETURN ONLY valid SQLite SQL. No explanations, no markdown.
-16. DATE RULES (IMPORTANT):
-    - When the user asks anything relative to the current date or current year, ALWAYS use SQLite date functions.
-    - For year-relative questions, use:
-        CAST(strftime('%Y', 'now') AS INT)
-    Example:
-        release_year >= CAST(strftime('%Y','now') AS INT) - 5
 
-    - For day-level relative time:
-        date_added >= date('now', '-30 day')
-
-    - NEVER use release_year > release_year - N  
-    (That is always wrong.)
-
-    - NEVER use MAX(release_year) for “last X years”.  
-    Use current year from NOW instead.
-    Return ONLY valid SQLite SQL.
+Return ONLY valid SQLite SQL.
 
 === SCHEMA START ===
 {schema}
 === SCHEMA END ===
 """
 
-    response = call_groq_safely({
-        "model":"llama-3.3-70b-versatile",
-        "messages":[
+    response = client.chat.completions.create(
+        model="llama-3.1-8b-instant",
+        messages=[
             {"role": "system", "content": SYSTEM_PROMPT},
             {"role": "user", "content": question}
         ],
-        "temperature":0.0
-    })
+        temperature=0.0
+    )
 
     sql = response.choices[0].message.content.strip()
 

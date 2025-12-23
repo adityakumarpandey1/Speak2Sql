@@ -7,23 +7,15 @@ from utils.file_parser import parse_uploaded_file
 from utils.sql_generator import generate_sql_query
 from utils.db_manager import execute_sql_query, get_schema
 from utils.visualizer import prepare_visualization_data
-from utils.downloader import generate_download_response
-
 
 app = FastAPI()
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-        "https://nl2sqlg.netlify.app",
-        "https://*.netlify.app",
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "*"],
+    allow_credentials = True,
     allow_headers=["*"],
-    expose_headers=["Content-Disposition"],
+    allow_methods=["*"],
 )
 
 from utils.db_manager import DATABASE_PATH
@@ -51,13 +43,7 @@ async def query(question: str = Form(...)):
 async def visualize(query: str = Form(...), chart_type: str = Form(...)):
     data = execute_sql_query(query)
     chart_data = prepare_visualization_data(chart_type, data)
-    return 
-
-@app.post("/download")
-async def download(query: str = Form(...), file_type: str = Form(...)):
-    data = execute_sql_query(query)     # Already returns list of dicts
-    return generate_download_response(data, file_type)
-
+    return chart_data
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 import axios from "axios";
 
-const BASE = import.meta.env.VITE_API_BASE_URL;
+const BASE = "http://127.0.0.1:8000";
 
 export const uploadFile = async (file) => {
   const form = new FormData();
@@ -22,22 +22,4 @@ export const getVisualization = async (sql, type) => {
   form.append("chart_type", type);
   const res = await axios.post(`${BASE}/visualize`, form);
   return res.data;
-};
-
-export const downloadResult = async (sqlQuery, fileType) => {
-  const formData = new FormData();
-  formData.append("query", sqlQuery);
-  formData.append("file_type", fileType);
-
-  const response = await fetch(`${BASE}/download`, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    throw new Error("Failed to download file");
-  }
-
-  // Return the raw blob so App.jsx can force download
-  return response.blob();
 };
